@@ -10,17 +10,19 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_24_152500) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_26_174417) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
   create_table "neodata_records", force: :cascade do |t|
     t.string "codigo_cliente"
     t.datetime "created_at", null: false
+    t.string "desarrollo"
+    t.string "estatus_vivienda"
+    t.string "etapa_cliente"
     t.string "frente", limit: 3
-    t.string "index"
+    t.virtual "index", type: :string, limit: 12, as: "(((\"left\"((COALESCE(desarrollo, ''::character varying))::text, 3) || \"left\"((COALESCE(frente, ''::character varying))::text, 3)) || \"left\"((COALESCE(manzana, ''::character varying))::text, 3)) || \"left\"((COALESCE(num_lote, ''::character varying))::text, 3))", stored: true
     t.string "manzana"
-    t.string "nombre_cliente"
     t.string "nombre_proyecto"
     t.string "num_lote"
     t.datetime "updated_at", null: false

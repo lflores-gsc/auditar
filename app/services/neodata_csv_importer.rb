@@ -2,8 +2,9 @@ require "csv"
 
 class NeodataCsvImporter
   include DesarrolloNormalizer
+  include ExtractLocation
 
-  REQUIRED_HEADERS = %w[Vivienda NombreCliente CódigoCliente NombreProyecto Manzana NumLote].freeze
+  REQUIRED_HEADERS = %w[Vivienda NombreCliente CódigoCliente NombreProyecto Manzana NumLote EtapaCliente StatusVivienda].freeze
 
   Result = Struct.new(:success?, :imported, :duplicates, :invalid, :error_message, keyword_init: true)
 
@@ -68,25 +69,34 @@ class NeodataCsvImporter
       vivienda = row["Vivienda"]&.strip
       nombre_cliente = row["NombreCliente"]&.strip
       codigo_cliente = (row["CódigoCliente"] || row["CodigoCliente"])&.strip
+      etapa_cliente = (row["EtapaCliente"])&.strip
+      estatus_vivienda = (row["StatusVivienda"])&.strip
       nombre_proyecto = row["NombreProyecto"]&.strip
       manzana = row["Manzana"]&.strip
-      num_lote = row["NumLote"]&.strip
+      num_lote = row["NumLote"]&.strip&.rjust(3, "0")
 
-      extracted_d = extract_desarrollo(nombre_proyecto)
-      index_val = "#{extracted_d}-#{manzana}-#{num_lote}"
-
-      attributes = {
+      extracted_d = extract_data(vivienda)
+      next unless extracted_d
+      # index_val = "#{extracted_d[:desarrollo]}#{extracted_d[:frente]}#{manzana}#{num_lote}"
+      front = extracted_d[:frente]
+      desa = extracted_d[:desarrollo]
+      
+       attributes = {
         vivienda: vivienda,
-        nombre_cliente: nombre_cliente,
+        # nombre_cliente: nombre_cliente,
         codigo_cliente: codigo_cliente,
+        frente: front,
+        desarrollo: desa,
+        etapa_cliente: etapa_cliente,
+        estatus_vivienda: estatus_vivienda,
         nombre_proyecto: nombre_proyecto,
         manzana: manzana,
         num_lote: num_lote,
-        index: index_val
+       # index: index_val
       }
 
       record = NeodataRecord.new(attributes)
-
+      index_val = record.index
       begin
         if record.save
           imported += 1
@@ -142,7 +152,6 @@ class NeodataCsvImporter
   end
 
   private
-
   def resolve_source_path
     if @file.respond_to?(:tempfile)
       @file.tempfile.path
