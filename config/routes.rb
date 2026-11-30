@@ -10,6 +10,11 @@ Rails.application.routes.draw do
       post :import
     end
   end
+  resources :vivienda_verificadas, only: [ :index ] do
+    collection do
+      post :import
+    end
+  end
   resources :repeated_exemptions, only: [ :index ]
 
   get "up" => "rails/health#show", as: :rails_health_check

@@ -10,7 +10,11 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
+<<<<<<< HEAD
 ActiveRecord::Schema[8.1].define(version: 2026_11_26_174417) do
+=======
+ActiveRecord::Schema[8.1].define(version: 2026_11_26_164300) do
+>>>>>>> 40df2e0 (Fix: Import sales department verified available houses listing)
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -56,5 +60,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_26_174417) do
     t.string "reason"
     t.string "ubicacion"
     t.datetime "updated_at", null: false
+  end
+
+  create_table "vivienda_verificadas", force: :cascade do |t|
+    t.string "clave_concatenada", limit: 12, null: false
+    t.datetime "created_at", null: false
+    t.string "desarrollo", limit: 3
+    t.string "frente", limit: 3
+    t.string "lote", limit: 3
+    t.string "manzana", limit: 3
+    t.datetime "updated_at", null: false
+    t.index ["clave_concatenada"], name: "index_vivienda_verificadas_on_clave_concatenada", unique: true
   end
 end
