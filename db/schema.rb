@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_26_174417) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_30_200611) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -21,6 +21,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_26_174417) do
     t.string "estatus_vivienda"
     t.string "etapa_cliente"
     t.string "frente", limit: 3
+    t.string "index"
     t.string "manzana"
     t.string "nombre_proyecto"
     t.string "num_lote"

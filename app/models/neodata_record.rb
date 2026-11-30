@@ -8,6 +8,7 @@
 #  estatus_vivienda :string
 #  etapa_cliente    :string
 #  frente           :string(3)
+#  index            :string
 #  manzana          :string
 #  nombre_proyecto  :string
 #  num_lote         :string

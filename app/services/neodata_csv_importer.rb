@@ -77,10 +77,10 @@ class NeodataCsvImporter
 
       extracted_d = extract_data(vivienda)
       next unless extracted_d
-      # index_val = "#{extracted_d[:desarrollo]}#{extracted_d[:frente]}#{manzana}#{num_lote}"
+      index_val = "#{extracted_d[:desarrollo]}#{extracted_d[:frente]}#{manzana}#{num_lote}"
       front = extracted_d[:frente]
       desa = extracted_d[:desarrollo]
-      
+
        attributes = {
         vivienda: vivienda,
         # nombre_cliente: nombre_cliente,
@@ -92,7 +92,7 @@ class NeodataCsvImporter
         nombre_proyecto: nombre_proyecto,
         manzana: manzana,
         num_lote: num_lote,
-       # index: index_val
+        index: index_val
       }
 
       record = NeodataRecord.new(attributes)
