@@ -10,11 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-<<<<<<< HEAD
 ActiveRecord::Schema[8.1].define(version: 2026_11_26_174417) do
-=======
-ActiveRecord::Schema[8.1].define(version: 2026_11_26_164300) do
->>>>>>> 40df2e0 (Fix: Import sales department verified available houses listing)
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -25,13 +21,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_26_164300) do
     t.string "estatus_vivienda"
     t.string "etapa_cliente"
     t.string "frente", limit: 3
-    t.virtual "index", type: :string, limit: 12, as: "(((\"left\"((COALESCE(desarrollo, ''::character varying))::text, 3) || \"left\"((COALESCE(frente, ''::character varying))::text, 3)) || \"left\"((COALESCE(manzana, ''::character varying))::text, 3)) || \"left\"((COALESCE(num_lote, ''::character varying))::text, 3))", stored: true
     t.string "manzana"
     t.string "nombre_proyecto"
     t.string "num_lote"
     t.datetime "updated_at", null: false
     t.string "vivienda"
-    t.index ["index"], name: "index_neodata_records_on_index", unique: true
   end
 
   create_table "predial_ags_jms", force: :cascade do |t|
