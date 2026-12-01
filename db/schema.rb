@@ -21,12 +21,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_200611) do
     t.string "estatus_vivienda"
     t.string "etapa_cliente"
     t.string "frente", limit: 3
-    t.string "index"
+    t.virtual "index", type: :string, limit: 12, as: "(((\"left\"((COALESCE(desarrollo, ''::character varying))::text, 3) || \"left\"((COALESCE(frente, ''::character varying))::text, 3)) || \"left\"((COALESCE(manzana, ''::character varying))::text, 3)) || \"left\"((COALESCE(num_lote, ''::character varying))::text, 3))", stored: true
     t.string "manzana"
     t.string "nombre_proyecto"
     t.string "num_lote"
     t.datetime "updated_at", null: false
     t.string "vivienda"
+    t.index ["index"], name: "index_neodata_records_on_index", unique: true
   end
 
   create_table "predial_ags_jms", force: :cascade do |t|
@@ -60,10 +61,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_200611) do
   create_table "vivienda_verificadas", force: :cascade do |t|
     t.string "clave_concatenada", limit: 12, null: false
     t.datetime "created_at", null: false
-    t.string "desarrollo", limit: 3
-    t.string "frente", limit: 3
-    t.string "lote", limit: 3
-    t.string "manzana", limit: 3
+    t.string "desarrollo", limit: 3, null: false
+    t.string "frente", limit: 3, null: false
+    t.string "lote", limit: 3, null: false
+    t.string "manzana", limit: 3, null: false
     t.datetime "updated_at", null: false
     t.index ["clave_concatenada"], name: "index_vivienda_verificadas_on_clave_concatenada", unique: true
   end

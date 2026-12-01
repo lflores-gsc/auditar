@@ -4,10 +4,10 @@
 #
 #  id                :bigint           not null, primary key
 #  clave_concatenada :string(12)       not null
-#  desarrollo        :string(3)
-#  frente            :string(3)
-#  lote              :string(3)
-#  manzana           :string(3)
+#  desarrollo        :string(3)        not null
+#  frente            :string(3)        not null
+#  lote              :string(3)        not null
+#  manzana           :string(3)        not null
 #  created_at        :datetime         not null
 #  updated_at        :datetime         not null
 #
