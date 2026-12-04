@@ -3,10 +3,10 @@ require "csv"
 class NeodataCsvImporter
   include DesarrolloNormalizer
   include ExtractLocation
+  #Se elimino NombreCliente CodigoCliente NombreProyecto EtapaCliente StatusVivienda
+  REQUIRED_HEADERS = %w[Vivienda Desarrollo Manzana NumLote].freeze
 
-  REQUIRED_HEADERS = %w[Vivienda NombreCliente CódigoCliente NombreProyecto Manzana NumLote EtapaCliente StatusVivienda].freeze
-
-  Result = Struct.new(:success?, :imported, :duplicates, :invalid, :error_message, keyword_init: true)
+  Result = Struct.new(:success?, :imported, :duplicates, :invalid, :possible_buildings, :error_message, keyword_init: true)
 
   def initialize(file: nil, file_path: nil, replace_existing: false)
     @file = file
@@ -22,6 +22,7 @@ class NeodataCsvImporter
         imported: 0,
         duplicates: 0,
         invalid: 0,
+        possible_buildings: 0,
         error_message: "No se encontró un archivo CSV válido. Selecciona un archivo o verifica la ruta local."
       )
     end
@@ -32,6 +33,7 @@ class NeodataCsvImporter
         imported: 0,
         duplicates: 0,
         invalid: 0,
+        possible_buildings: 0,
         error_message: "El archivo seleccionado debe tener extensión .csv"
       )
     end
@@ -50,18 +52,20 @@ class NeodataCsvImporter
         imported: 0,
         duplicates: 0,
         invalid: 0,
+        possible_buildings: 0,
         error_message: "El CSV de Neodata no contiene las columnas requeridas: #{missing_headers.join(', ')}"
       )
     end
 
     if @replace_existing
       NeodataRecord.delete_all
-      RepeatedExemption.where("reason LIKE 'Duplicate Neodata index:%' OR reason LIKE 'Neodata inválido%'").delete_all
+      RepeatedExemption.where("reason LIKE 'Duplicate Neodata index:%' OR reason LIKE 'Neodata inválido%' OR reason LIKE 'Possible Building%'").delete_all
     end
 
     imported = 0
     duplicates = 0
     invalid = 0
+    possible_buildings = 0
 
     csv_table.each.with_index(2) do |row, line_number|
       next if row.to_h.values.all? { |v| v.to_s.strip.empty? }
@@ -72,16 +76,18 @@ class NeodataCsvImporter
       etapa_cliente = (row["EtapaCliente"])&.strip
       estatus_vivienda = (row["StatusVivienda"])&.strip
       nombre_proyecto = row["NombreProyecto"]&.strip
+      desarrollo = row["Desarrollo"]&.strip
       manzana = row["Manzana"]&.strip
       num_lote = row["NumLote"]&.strip&.rjust(3, "0")
 
       extracted_d = extract_data(vivienda)
       next unless extracted_d
-      index_val = "#{extracted_d[:desarrollo]}#{extracted_d[:frente]}#{manzana}#{num_lote}"
+      index_val = "#{desarrollo}#{extracted_d[:frente]}#{manzana}#{num_lote}"
       front = extracted_d[:frente]
-      desa = extracted_d[:desarrollo]
+      desa = "#{desarrollo}"
+      #desa = extracted_d[:desarrollo]
 
-       attributes = {
+      attributes = {
         vivienda: vivienda,
         # nombre_cliente: nombre_cliente,
         codigo_cliente: codigo_cliente,
@@ -97,6 +103,20 @@ class NeodataCsvImporter
 
       record = NeodataRecord.new(attributes)
       index_val = record.index
+
+      if index_val.to_s.strip != vivienda.to_s.strip
+        RepeatedExemption.create!(
+          index: index_val,
+          nombre: nombre_cliente,
+          desarrollo: nombre_proyecto,
+          m: manzana,
+          l: num_lote,
+          reason: "Possible Building: #{vivienda}"
+        )
+        possible_buildings += 1
+        next
+      end
+
       begin
         if record.save
           imported += 1
@@ -139,6 +159,7 @@ class NeodataCsvImporter
       imported: imported,
       duplicates: duplicates,
       invalid: invalid,
+      possible_buildings: possible_buildings,
       error_message: nil
     )
   rescue CSV::MalformedCSVError => e
@@ -147,6 +168,7 @@ class NeodataCsvImporter
       imported: 0,
       duplicates: 0,
       invalid: 0,
+      possible_buildings: 0,
       error_message: "Error de formato en el archivo CSV: #{e.message}"
     )
   end
