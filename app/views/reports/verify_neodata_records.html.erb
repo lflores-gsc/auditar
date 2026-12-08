@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <style>
+    body {
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 9px;
+      color: #1f2937;
+    }
+    h1 {
+      font-size: 16px;
+      margin: 0 0 4px 0;
+      color: #111827;
+    }
+    .subtitle {
+      font-size: 10px;
+      color: #4b5563;
+      margin-bottom: 12px;
+    }
+    .summary-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 16px;
+    }
+    .summary-table th, .summary-table td {
+      border: 1px solid #d1d5db;
+      padding: 6px 8px;
+      text-align: center;
+    }
+    .summary-table th {
+      background-color: #f3f4f6;
+      font-size: 9px;
+    }
+    .summary-table td {
+      font-size: 12px;
+      font-weight: bold;
+    }
+    h2 {
+      font-size: 12px;
+      margin: 16px 0 6px 0;
+      padding: 5px 8px;
+      color: #ffffff;
+    }
+    h2.verified { background-color: #15803d; }
+    h2.unverified { background-color: #b91c1c; }
+    h2.unmatched { background-color: #b45309; }
+    table.data-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 12px;
+    }
+    table.data-table thead {
+      display: table-header-group;
+    }
+    table.data-table tr {
+      page-break-inside: avoid;
+    }
+    table.data-table th, table.data-table td {
+      border: 1px solid #d1d5db;
+      padding: 4px 6px;
+      text-align: left;
+    }
+    table.data-table th {
+      background-color: #e5e7eb;
+      font-weight: bold;
+    }
+    table.data-table tbody tr:nth-child(even) {
+      background-color: #f9fafb;
+    }
+    .empty {
+      text-align: center;
+      color: #6b7280;
+      font-style: italic;
+    }
+    .page-break {
+      page-break-before: always;
+    }
+  </style>
+</head>
+<body>
+  <h1>Reporte de Verificación Neodata vs Vivienda Verificada</h1>
+  <div class="subtitle">Fecha de generación: <%= generated_at.strftime("%d/%m/%Y %H:%M:%S") %></div>
+
+  <table class="summary-table">
+    <thead>
+      <tr>
+        <th>Total Neodata Revisados</th>
+        <th>Verificadas (Match)</th>
+        <th>No Verificadas (Total)</th>
+        <th>Omitidas (Ya en NoVerificada)</th>
+        <th>Verificadas Sin Match en Neodata</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><%= total_checked %></td>
+        <td><%= verified_records.size %></td>
+        <td><%= unverified_records.size %></td>
+        <td><%= skipped_existing %></td>
+        <td><%= unmatched_verified_records.size %></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2 class="verified">1. Registros Verificados en NeodataRecord (<%= verified_records.size %>)</h2>
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Index</th>
+        <th>Desarrollo</th>
+        <th>Frente</th>
+        <th>Manzana</th>
+        <th>Lote</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% if verified_records.any? %>
+        <% verified_records.each_with_index do |r, i| %>
+          <tr>
+            <td><%= i + 1 %></td>
+            <td><%= r[:index] %></td>
+            <td><%= r[:desarrollo] %></td>
+            <td><%= r[:frente] %></td>
+            <td><%= r[:manzana] %></td>
+            <td><%= r[:num_lote] %></td>
+          </tr>
+        <% end %>
+      <% else %>
+        <tr><td colspan="6" class="empty">Sin registros verificados en NeodataRecord.</td></tr>
+      <% end %>
+    </tbody>
+  </table>
+
+  <div class="page-break"></div>
+  <h2 class="unverified">2. Registros No Verificados en NeodataRecord (<%= unverified_records.size %>)</h2>
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Index</th>
+        <th>Desarrollo</th>
+        <th>Frente</th>
+        <th>Manzana</th>
+        <th>Lote</th>
+        <th>Estado</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% if unverified_records.any? %>
+        <% unverified_records.each_with_index do |r, i| %>
+          <tr>
+            <td><%= i + 1 %></td>
+            <td><%= r[:index] %></td>
+            <td><%= r[:desarrollo] %></td>
+            <td><%= r[:frente] %></td>
+            <td><%= r[:manzana] %></td>
+            <td><%= r[:num_lote] %></td>
+            <td><%= r[:estado] %></td>
+          </tr>
+        <% end %>
+      <% else %>
+        <tr><td colspan="7" class="empty">Sin registros no verificados en NeodataRecord.</td></tr>
+      <% end %>
+    </tbody>
+  </table>
+
+  <div class="page-break"></div>
+  <h2 class="unmatched">3. Viviendas Verificadas Sin Match en NeodataRecord (<%= unmatched_verified_records.size %>)</h2>
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>ID</th>
+        <th>Cuenta Catastral</th>
+        <th>Clave Concatenada</th>
+        <th>Desarrollo</th>
+        <th>Manzana</th>
+        <th>Lote</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% if unmatched_verified_records.any? %>
+        <% unmatched_verified_records.each_with_index do |r, i| %>
+          <tr>
+            <td><%= i + 1 %></td>
+            <td><%= r[:id] %></td>
+            <td><%= r[:cuenta_catastral] %></td>
+            <td><%= r[:clave_concatenada] %></td>
+            <td><%= r[:desarrollo] %></td>
+            <td><%= r[:manzana] %></td>
+            <td><%= r[:lote] %></td>
+          </tr>
+        <% end %>
+      <% else %>
+        <tr><td colspan="7" class="empty">Todas las viviendas verificadas coincidieron con NeodataRecord.</td></tr>
+      <% end %>
+    </tbody>
+  </table>
+</body>
+</html>

@@ -1,5 +1,8 @@
 source "https://rubygems.org"
-
+#Use wicked_pdf for create pdf
+gem "wicked_pdf"
+#Add wkhtmltopdf-binary as an add-on for wicked
+gem "wkhtmltopdf-binary"
 # Bundle edge Rails instead: gem "rails", github: "rails/rails", branch: "main"
 gem "rails", "~> 8.1.3", ">= 8.1.3.1"
 # The modern asset pipeline for Rails [https://github.com/rails/propshaft]

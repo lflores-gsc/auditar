@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_30_200611) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_07_172434) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -28,6 +28,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_200611) do
     t.datetime "updated_at", null: false
     t.string "vivienda"
     t.index ["index"], name: "index_neodata_records_on_index", unique: true
+  end
+
+  create_table "no_verificadas", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.string "desarrollo"
+    t.string "frente"
+    t.string "index"
+    t.string "manzana"
+    t.string "num_lote"
+    t.datetime "updated_at", null: false
   end
 
   create_table "predial_ags_jms", force: :cascade do |t|
