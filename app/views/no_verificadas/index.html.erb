@@ -1,0 +1,172 @@
+<div class="mb-5 flex items-start justify-between gap-4">
+  <div>
+    <h1 class="text-2xl font-bold tracking-tight text-slate-900">Datos No Verificadas</h1>
+    <p class="mt-1 text-sm text-slate-500">
+      Listado de registros de Neodata sin coincidencia en viviendas verificadas. Total de registros: <strong><%= @total_count %></strong>.
+    </p>
+  </div>
+
+  <% if @verification_result.present? %>
+  <div class="mb-5 bg-slate-50 rounded-xl border border-slate-200 px-4 py-3 text-xs text-slate-700 flex flex-wrap items-center gap-4">
+    <span><strong>Revisados:</strong> <%= @verification_result.total_checked %></span>
+    <span><strong>Verificados:</strong> <%= @verification_result.verified_count %></span>
+    <span><strong>Nuevos no verificados:</strong> <%= @verification_result.unverified_count %></span>
+    <span><strong>Ya existentes omitidos:</strong> <%= @verification_result.skipped_existing %></span>
+  </div>
+<% end %>
+
+  <div class="flex items-center gap-2">
+    <%= button_to "Generar PDF",
+          generate_pdf_no_verificadas_path,
+          method: :post,
+          form: { target: "_blank", data: { turbo: false } },
+          class: "inline-flex items-center justify-center rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50 cursor-pointer transition-colors" %>
+
+    <%= link_to "Regresar",
+          root_path,
+          class: "inline-flex items-center justify-center rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50 transition-colors" %>
+  </div>
+</div>
+
+
+<!-- Barra de conteo, renglones por vista y paginación -->
+<div class="mb-5 bg-white rounded-xl border border-slate-200 px-4 py-3 shadow-sm flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+  <div class="flex flex-wrap items-center gap-3 text-sm text-slate-700">
+    <span>
+      Mostrando <strong><%= @from_record %></strong> a <strong><%= @to_record %></strong> de <strong><%= @total_count %></strong> registros
+    </span>
+
+    <%= form_with url: no_verificadas_path, method: :get, local: true, class: "inline-flex items-center gap-2" do %>
+      <%= label_tag :per_page, "Renglones por vista:", class: "text-sm text-slate-700" %>
+      <%= select_tag :per_page,
+            options_for_select([10, 25, 50, 100], @per_page),
+            onchange: "this.form.submit();",
+            class: "rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-800 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500" %>
+    <% end %>
+  </div>
+
+  <% if @total_count > 0 %>
+    <nav class="inline-flex flex-wrap items-center gap-1" aria-label="Paginación">
+      <% (1..@total_pages).each do |p| %>
+        <% if p == @page %>
+          <span class="inline-flex items-center justify-center rounded border border-blue-600 bg-blue-600 px-3 py-1.5 text-sm font-semibold text-white">
+            <%= p %>
+          </span>
+        <% elsif p <= 5 || p == @total_pages || (p - @page).abs <= 1 %>
+          <%= link_to p,
+                no_verificadas_path(page: p, per_page: @per_page),
+                class: "inline-flex items-center justify-center rounded border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50" %>
+        <% elsif p == 6 && @total_pages > 6 %>
+          <span class="inline-flex items-center justify-center px-2 py-1.5 text-sm text-slate-500">...</span>
+        <% end %>
+      <% end %>
+
+      <% if @page < @total_pages %>
+        <%= link_to "Siguiente ›",
+              no_verificadas_path(page: @page + 1, per_page: @per_page),
+              class: "inline-flex items-center justify-center rounded border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50" %>
+        <%= link_to "Última »",
+              no_verificadas_path(page: @total_pages, per_page: @per_page),
+              class: "inline-flex items-center justify-center rounded border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50" %>
+      <% else %>
+        <span class="inline-flex items-center justify-center rounded border border-slate-200 bg-slate-50 px-3 py-1.5 text-sm font-medium text-slate-400 cursor-not-allowed">
+          Siguiente ›
+        </span>
+        <span class="inline-flex items-center justify-center rounded border border-slate-200 bg-slate-50 px-3 py-1.5 text-sm font-medium text-slate-400 cursor-not-allowed">
+          Última »
+        </span>
+      <% end %>
+    </nav>
+  <% end %>
+</div>
+<!-- Tabla con Index, Desarrollo, Frente y M / L -->
+<div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+  <div class="overflow-x-auto">
+    <table class="min-w-full divide-y divide-slate-200">
+      <thead class="bg-white border-b border-slate-200">
+        <tr>
+          <th scope="col" class="px-5 py-3.5 text-left text-sm font-bold text-slate-900">Index</th>
+          <th scope="col" class="px-5 py-3.5 text-left text-sm font-bold text-slate-900">Desarrollo</th>
+          <th scope="col" class="px-5 py-3.5 text-left text-sm font-bold text-slate-900">Frente</th>
+          <th scope="col" class="px-5 py-3.5 text-left text-sm font-bold text-slate-900">M / L</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-200 bg-white">
+        <% if @no_verificadas.any? %>
+          <% @no_verificadas.each do |registro| %>
+            <tr class="hover:bg-slate-50">
+              <td class="whitespace-nowrap px-5 py-3.5 text-sm text-slate-800">
+                <%= registro.index.presence || "—" %>
+              </td>
+              <td class="whitespace-nowrap px-5 py-3.5 text-sm text-slate-800">
+                <%= registro.desarrollo.presence || "—" %>
+              </td>
+              <td class="whitespace-nowrap px-5 py-3.5 text-sm text-slate-800">
+                <%= registro.frente.presence || "—" %>
+              </td>
+              <td class="whitespace-nowrap px-5 py-3.5 text-sm text-slate-800">
+                <%= [registro.manzana, registro.num_lote].map(&:presence).compact.join(" / ").presence || "—" %>
+              </td>
+            </tr>
+          <% end %>
+        <% else %>
+          <tr>
+            <td colspan="4" class="px-5 py-8 text-center text-sm text-slate-500">
+              No hay registros en No Verificadas.
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+</div>
+<!-- Barra de conteo, renglones por vista y paginación -->
+<div class="mb-5 bg-white rounded-xl border border-slate-200 px-4 py-3 shadow-sm flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+  <div class="flex flex-wrap items-center gap-3 text-sm text-slate-700">
+    <span>
+      Mostrando <strong><%= @from_record %></strong> a <strong><%= @to_record %></strong> de <strong><%= @total_count %></strong> registros
+    </span>
+
+    <%= form_with url: no_verificadas_path, method: :get, local: true, class: "inline-flex items-center gap-2" do %>
+      <%= label_tag :per_page, "Renglones por vista:", class: "text-sm text-slate-700" %>
+      <%= select_tag :per_page,
+            options_for_select([10, 25, 50, 100], @per_page),
+            onchange: "this.form.submit();",
+            class: "rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-800 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500" %>
+    <% end %>
+  </div>
+
+  <% if @total_count > 0 %>
+    <nav class="inline-flex flex-wrap items-center gap-1" aria-label="Paginación">
+      <% (1..@total_pages).each do |p| %>
+        <% if p == @page %>
+          <span class="inline-flex items-center justify-center rounded border border-blue-600 bg-blue-600 px-3 py-1.5 text-sm font-semibold text-white">
+            <%= p %>
+          </span>
+        <% elsif p <= 5 || p == @total_pages || (p - @page).abs <= 1 %>
+          <%= link_to p,
+                no_verificadas_path(page: p, per_page: @per_page),
+                class: "inline-flex items-center justify-center rounded border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50" %>
+        <% elsif p == 6 && @total_pages > 6 %>
+          <span class="inline-flex items-center justify-center px-2 py-1.5 text-sm text-slate-500">...</span>
+        <% end %>
+      <% end %>
+
+      <% if @page < @total_pages %>
+        <%= link_to "Siguiente ›",
+              no_verificadas_path(page: @page + 1, per_page: @per_page),
+              class: "inline-flex items-center justify-center rounded border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50" %>
+        <%= link_to "Última »",
+              no_verificadas_path(page: @total_pages, per_page: @per_page),
+              class: "inline-flex items-center justify-center rounded border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50" %>
+      <% else %>
+        <span class="inline-flex items-center justify-center rounded border border-slate-200 bg-slate-50 px-3 py-1.5 text-sm font-medium text-slate-400 cursor-not-allowed">
+          Siguiente ›
+        </span>
+        <span class="inline-flex items-center justify-center rounded border border-slate-200 bg-slate-50 px-3 py-1.5 text-sm font-medium text-slate-400 cursor-not-allowed">
+          Última »
+        </span>
+      <% end %>
+    </nav>
+  <% end %>
+</div>

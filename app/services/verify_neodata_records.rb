@@ -1,4 +1,3 @@
-require "fileutils"
 require "wicked_pdf"
 
 class VerifyNeodataRecords
@@ -8,7 +7,7 @@ class VerifyNeodataRecords
     :unverified_count,
     :skipped_existing,
     :unmatched_verified_count,
-    :pdf_path,
+    :pdf_data,
     keyword_init: true
   )
 
@@ -19,40 +18,40 @@ class VerifyNeodataRecords
   end
 
   def call
-    NoVerificada.delete_all if @replace_existing #Borrara todos los datos de NoVerifica si es true
+    NoVerificada.delete_all if @replace_existing
 
     verified_keys = ViviendaVerificada
-      .where.not(clave_concatenada: [nil, ""]) #filtro para no almacenar clave_concatenada vacias
-      .pluck(:clave_concatenada) #Hace un SELECT de cada columna y hace un Array
-      .each_with_object({}) { |k, acc| acc[k.to_s.strip] = true } #Trasforma el Array a un Hash con valor true
+      .where.not(clave_concatenada: [nil, ""])
+      .pluck(:clave_concatenada)
+      .each_with_object({}) { |k, acc| acc[k.to_s.strip] = true }
 
-    existing_unverified = NoVerificada #Filtro para evitar duplicados en NoVerificados 
+    existing_unverified = NoVerificada
       .where.not(index: [nil, ""])
       .pluck(:index)
       .each_with_object({}) { |idx, acc| acc[idx.to_s.strip] = true }
 
-    total_checked = 0 #inializamos los contadores en ceros
+    total_checked = 0
     verified_count = 0
     unverified_count = 0
     skipped_existing = 0
 
-    verified_records = [] #Se guarda los hash que si concidieron/match con una clave en un tipo arreglo para llenar la tabla PDF: 136
-    unverified_records = [] #Se guardan los que no estan verificados: 1226
-    matched_verified_keys = {} #Se guardan las filas de Verificadas que si hicieron match
+    verified_records = []
+    unverified_records = []
+    matched_verified_keys = {}
 
-    @scope.find_each do |record| #Lee todos los registros de 1000 por 1000 para no cargar toda la memoria
-      total_checked += 1 #Aumenta el contador por cada registro que se lee
-      index_clean = record.index.to_s.strip #Se toma el index de record, lo limpia y almacena en index_clear
+    @scope.find_each do |record|
+      total_checked += 1
+      index_clean = record.index.to_s.strip
 
-      if index_clean.present? && verified_keys.key?(index_clean) #Si el index contiene algo y esta en ViviendaVerificada
-        verified_count += 1#Aumenta el contador 
-        matched_verified_keys[index_clean] = true #Guardamos que index_clear si hizo match
-        verified_records << extract_neodata_row(record)#Extraemos los campos que se nesecitan y los pasamos a verifien_records
+      if index_clean.present? && verified_keys.key?(index_clean)
+        verified_count += 1
+        matched_verified_keys[index_clean] = true
+        verified_records << extract_neodata_row(record)
         next
       end
 
-      if index_clean.present? && existing_unverified.key?(index_clean)#Si el index contiene olago y esta en NoVerificadas
-        skipped_existing += 1 #Aumenta el contador
+      if index_clean.present? && existing_unverified.key?(index_clean)
+        skipped_existing += 1
         unverified_records << extract_neodata_row(record).merge(estado: "Ya existía en NoVerificada")
         next
       end
@@ -70,9 +69,9 @@ class VerifyNeodataRecords
       unverified_records << extract_neodata_row(record).merge(estado: "Agregada a NoVerificada")
     end
 
-    unmatched_verified_records = collect_unmatched_verified(matched_verified_keys)#Verificara cuales filas de VieviendaVerificadas no hicieron match
+    unmatched_verified_records = collect_unmatched_verified(matched_verified_keys)
 
-    pdf_path = if @generate_pdf #Evaluamos @generate_pdf si es true llamamos a generate_pdf_report y entregamos valores
+    pdf_data = if @generate_pdf
       generate_pdf_report(
         total_checked: total_checked,
         verified_records: verified_records,
@@ -88,7 +87,7 @@ class VerifyNeodataRecords
       unverified_count: unverified_count,
       skipped_existing: skipped_existing,
       unmatched_verified_count: unmatched_verified_records.size,
-      pdf_path: pdf_path
+      pdf_data: pdf_data
     )
   end
 
@@ -128,12 +127,7 @@ class VerifyNeodataRecords
   end
 
   def generate_pdf_report(total_checked:, verified_records:, unverified_records:, skipped_existing:, unmatched_verified_records:)
-    storage_dir = Rails.root.join("storage")
-    FileUtils.mkdir_p(storage_dir)
-
     generated_at = Time.current
-    filename = "verificacion_neodata_#{generated_at.strftime('%Y%m%d_%H%M%S')}.pdf"
-    file_path = storage_dir.join(filename)
 
     html = ApplicationController.render(
       template: "reports/verify_neodata_records",
@@ -148,7 +142,7 @@ class VerifyNeodataRecords
       }
     )
 
-    pdf_binary = WickedPdf.new.pdf_from_string(
+    WickedPdf.new.pdf_from_string(
       html,
       encoding: "UTF-8",
       page_size: "Letter",
@@ -160,8 +154,5 @@ class VerifyNeodataRecords
         font_size: 8
       }
     )
-
-    File.binwrite(file_path, pdf_binary)
-    file_path.to_s
   end
 end

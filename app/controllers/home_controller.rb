@@ -5,5 +5,6 @@ class HomeController < ApplicationController
     @neodata_count = NeodataRecord.count
     @verificadas_count = ViviendaVerificada.count
     @duplicates_count = RepeatedExemption.count
+    @no_verificadas_count = NoVerificada.count
   end
 end

@@ -18,4 +18,11 @@ Rails.application.routes.draw do
   resources :repeated_exemptions, only: [ :index ]
 
   get "up" => "rails/health#show", as: :rails_health_check
+
+  resources :no_verificadas, only: [:index, :show] do
+  collection do
+    post :compare
+    post :generate_pdf
+  end
+  end
 end
